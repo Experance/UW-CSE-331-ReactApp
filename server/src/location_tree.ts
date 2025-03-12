@@ -14,14 +14,14 @@ export type LocationTree =
 /**
  * Returns a tree containing exactly the given locations. Some effort is made to
  * try to split the locations evenly so that the resulting tree has low height.
- * 
+ *
  * @param locs to put in the tree
  * @returns LocationTree produced by taking the centroid of all points, m,
- *    which divides the locations into 4 quadrants: nw, nw, sw, sw based on 
+ *    which divides the locations into 4 quadrants: nw, nw, sw, sw based on
  *    where they fall in space relative to m, and then splitting up all
- *    quadrants until every leaf of the tree conatins a single location
- *    ** If a point falls on the border lines created by the centroid, 
- *      it will belong to the region to the right/left of the centroid
+ *    quadrants until every leaf of the tree contains a single location
+ *    ** If a point falls on the border lines created by the centroid,
+ *      it will belong to the region to the right/bottom of the centroid
  */
 export const buildTree = (locs: Array<Location>): LocationTree => {
   if (locs.length === 0) {
@@ -30,17 +30,17 @@ export const buildTree = (locs: Array<Location>): LocationTree => {
     return {kind: "single", loc: locs[0]};
   } else {
     // We must be careful to include each point in *exactly* one subtree. The
-    // Regions created below touch on the boundary, so we exlude them from the
+    // Regions created below touch on the boundary, so we exclude them from the
     // lower side of each boundary.
     const c: Location = centroid(locs);
     return {kind: "split", at: c,
         // excludes bottom & right boundaries
         nw: buildTree(listLocationsInQuadrant(locs,
-            {x1: -Infinity, x2: c.x, y1: -Infinity, y2: c.y})), 
-        // excludes right boundary
+            {x1: -Infinity, x2: c.x, y1: -Infinity, y2: c.y})),
+        // excludes bottom boundary
         ne: buildTree(listLocationsInQuadrant(locs,
             {x1: c.x, x2: Infinity, y1: -Infinity, y2: c.y})),
-        // excludes bottom boundary
+        // excludes right boundary
         sw: buildTree(listLocationsInQuadrant(locs,
             {x1: -Infinity, x2: c.x, y1: c.y, y2: Infinity})),
         se: buildTree(listLocationsInQuadrant(locs,
@@ -49,9 +49,9 @@ export const buildTree = (locs: Array<Location>): LocationTree => {
   }
 }
 
-/** 
- * Returns the subset of the given locations inside the given quadrant. 
- * @returns a list of all locations, l, in locs such that 
+/**
+ * Returns the subset of the given locations inside the given quadrant.
+ * @returns a list of all locations, l, in locs such that
  *  region.x1 <= l.x < region.x2 and region.y1 <= l.y < region.y2
  */
 const listLocationsInQuadrant =
@@ -109,7 +109,7 @@ export const NO_INFO: ClosestInfo = {loc: undefined, dist: Infinity};
 
 /**
  * Helper function to findClosestInTree, exported for testing only
- * 
+ *
  * Returns the closest point of all locations in the tree and the given closest
  * point to the given loc, as well as the distance from that point to the loc
  */
@@ -118,6 +118,6 @@ export const closestInTree =
   // TODO: implement in Task 4
 
   // Remove, just here to avoid "declared but never read" errors
-  console.log(tree, loc, bounds); 
+  console.log(tree, loc, bounds);
   return closest;
 };
