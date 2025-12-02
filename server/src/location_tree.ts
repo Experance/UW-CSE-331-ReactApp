@@ -1,5 +1,8 @@
 import {
-  Location, Region, centroid
+  Location, Region, centroid,
+  distance,
+  distanceMoreThan,
+  squaredDistance,
 } from "./locations";
 
 
@@ -116,8 +119,74 @@ export const NO_INFO: ClosestInfo = {loc: undefined, dist: Infinity};
 export const closestInTree =
     (tree: LocationTree, loc: Location, bounds: Region, closest: ClosestInfo): ClosestInfo => {
   // TODO: implement in Task 4
+  // check given closest is or isn't closer than region
+  if (distanceMoreThan(loc, bounds, closest.dist)) {
+    return closest;
+  } else if (tree.kind === "empty") {
+    return closest;
+  } else if (tree.kind === "single") {
+    return squaredDistance(loc, tree.loc) > closest.dist*closest.dist ? closest : {loc: tree.loc, dist: distance(loc, tree.loc)};
+  } else {
+    
+    const nwBounds: Region = { x1: bounds.x1, x2: tree.at.x, y1: bounds.y1, y2: tree.at.y };
+    const neBounds: Region = { x1: tree.at.x, x2: bounds.x2, y1: bounds.y1, y2: tree.at.y };
+    const swBounds: Region = { x1: bounds.x1, x2: tree.at.x, y1: tree.at.y, y2: bounds.y2 };
+    const seBounds: Region = { x1: tree.at.x, x2: bounds.x2, y1: tree.at.y, y2: bounds.y2 };
 
-  // Remove, just here to avoid "declared but never read" errors
-  console.log(tree, loc, bounds);
-  return closest;
+    let currentClosest: ClosestInfo = closest;
+
+    if (loc.x < tree.at.x && loc.y < tree.at.y && (tree.at.x - loc.x) <= (tree.at.y - loc.y)) {
+      // NW quadrant first; next closest NE
+      currentClosest = closestInTree(tree.nw, loc, nwBounds, currentClosest);
+      currentClosest = closestInTree(tree.ne, loc, neBounds, currentClosest);
+      currentClosest = closestInTree(tree.sw, loc, swBounds, currentClosest);
+      currentClosest = closestInTree(tree.se, loc, seBounds, currentClosest);
+    } else if (loc.x < tree.at.x && loc.y < tree.at.y && (tree.at.x - loc.x) > (tree.at.y - loc.y)) {
+      // NW quadrant first; next closest SW
+      currentClosest = closestInTree(tree.nw, loc, nwBounds, currentClosest);
+      currentClosest = closestInTree(tree.sw, loc, swBounds, currentClosest);
+      currentClosest = closestInTree(tree.ne, loc, neBounds, currentClosest);
+      currentClosest = closestInTree(tree.se, loc, seBounds, currentClosest);
+    } else if (loc.x >= tree.at.x && loc.y < tree.at.y && (loc.x - tree.at.x) <= (tree.at.y - loc.y)) {
+      // NE quadrant first; next closest NW
+      currentClosest = closestInTree(tree.ne, loc, neBounds, currentClosest);
+      currentClosest = closestInTree(tree.nw, loc, nwBounds, currentClosest);
+      currentClosest = closestInTree(tree.se, loc, seBounds, currentClosest);
+      currentClosest = closestInTree(tree.sw, loc, swBounds, currentClosest);
+    } else if (loc.x >= tree.at.x && loc.y < tree.at.y && (loc.x - tree.at.x) > (tree.at.y - loc.y)) {
+      // NE quadrant first; next closest SE
+      currentClosest = closestInTree(tree.ne, loc, neBounds, currentClosest);
+      currentClosest = closestInTree(tree.se, loc, seBounds, currentClosest);
+      currentClosest = closestInTree(tree.nw, loc, nwBounds, currentClosest);
+      currentClosest = closestInTree(tree.sw, loc, swBounds, currentClosest);
+    } else if (loc.x < tree.at.x && loc.y >= tree.at.y && (tree.at.x - loc.x) <= (loc.y - tree.at.y)) {
+      // SW quadrant first; next closest SE
+      currentClosest = closestInTree(tree.sw, loc, swBounds, currentClosest);
+      currentClosest = closestInTree(tree.se, loc, seBounds, currentClosest);
+      currentClosest = closestInTree(tree.nw, loc, nwBounds, currentClosest);
+      currentClosest = closestInTree(tree.ne, loc, neBounds ,currentClosest);
+    } else if (loc.x < tree.at.x && loc.y >= tree.at.y && (tree.at.x - loc.x) > (loc.y - tree.at.y)) {
+      // SW quadrant first; next closest NW
+      currentClosest = closestInTree(tree.sw ,loc ,swBounds ,currentClosest);
+      currentClosest = closestInTree(tree.nw ,loc ,nwBounds ,currentClosest);
+      currentClosest = closestInTree(tree.se ,loc ,seBounds ,currentClosest);
+      currentClosest = closestInTree(tree.ne ,loc ,neBounds ,currentClosest);
+    } else if (loc.x >= tree.at.x && loc.y >= tree.at.y && (loc.x - tree.at.x) <= (loc.y - tree.at.y)) {
+      // SE quadrant first; next closest SW
+      currentClosest = closestInTree(tree.se ,loc ,seBounds ,currentClosest);
+      currentClosest = closestInTree(tree.sw ,loc ,swBounds ,currentClosest);
+      currentClosest = closestInTree(tree.ne ,loc ,neBounds ,currentClosest);
+      currentClosest = closestInTree(tree.nw ,loc ,nwBounds ,currentClosest);
+    } else { 
+      // SE quadrant first; next closest NE
+      // (loc.x >= tree.at.x && loc.y >= tree.at.y && (loc.x - tree.at.x) > (loc.y - tree.at.y))
+      
+      currentClosest = closestInTree(tree.se ,loc ,seBounds ,currentClosest);
+      currentClosest = closestInTree(tree.ne ,loc ,neBounds ,currentClosest);
+      currentClosest = closestInTree(tree.sw ,loc ,swBounds ,currentClosest);
+      currentClosest = closestInTree(tree.nw ,loc ,nwBounds ,currentClosest);
+    }
+
+    return currentClosest;
+  }
 };

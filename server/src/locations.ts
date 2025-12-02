@@ -68,9 +68,72 @@ export type Region = {x1: number, x2: number, y1: number, y2: number};
  */
 export const distanceMoreThan = (loc: Location, region: Region, dist: number): boolean => {
   // TODO: implement this in Task 3
-
-  // Remove, just here to avoid "declared but never read" errors
-  console.log(loc, region, dist);
+  
+  if (region.x1 <= loc.x && loc.x <= region.x2 && loc.y >= region.y2) {
+    // L below R
+    return (loc.y - region.y2) > dist;
+  } else if (region.x1 <= loc.x && loc.x <= region.x2 && loc.y <= region.y1) {
+    // L above R
+    return (region.y1 - loc.y) > dist;
+  } else if (region.y1 <= loc.y && loc.y <= region.y2 && loc.x <= region.x1) {
+    // L left R
+    return (region.x1 - loc.x) > dist;
+  } else if (region.y1 <= loc.y && loc.y <= region.y2 && loc.x >= region.x2) {
+    // L right R
+    return (loc.x - region.x2) > dist;
+  } else if (loc.x < region.x1 && loc.y < region.y1) {
+    // L top left R
+    return squaredDistance(loc, {x: region.x1, y: region.y1}) > dist*dist;
+  } else if (loc.x < region.x1 && loc.y > region.y2) {
+    // L bottom left R
+    return squaredDistance(loc, {x: region.x1, y: region.y2}) > dist*dist;
+  } else if (loc.x > region.x2 && loc.y < region.y1) {
+    // L top right R
+    return squaredDistance(loc, {x: region.x2, y: region.y1}) > dist*dist;
+  } else if (loc.x > region.x2 && loc.y > region.y2) {
+    // L bottom right R
+    return squaredDistance(loc, {x: region.x2, y: region.y2}) > dist*dist;
+  }
+  // else, location is inside region (return false)
 
   return false;
+}
+
+/**
+ * Determines squared distance from a given location to a given region 
+ * 
+ * @param loc given location
+ * @param region given region
+ * @returns true if the distance from loc to closest point in Region is > than dist
+ */
+export const squaredDistanceFromLocToRegion = (loc: Location, region: Region): number => {
+  
+  if (region.x1 <= loc.x && loc.x <= region.x2 && loc.y >= region.y2) {
+    // L below R
+    return (loc.y - region.y2) * (loc.y - region.y2);
+  } else if (region.x1 <= loc.x && loc.x <= region.x2 && loc.y <= region.y1) {
+    // L above R
+    return (region.y1 - loc.y) * (region.y1 - loc.y);
+  } else if (region.y1 <= loc.y && loc.y <= region.y2 && loc.x <= region.x1) {
+    // L left R
+    return (region.x1 - loc.x) * (region.x1 - loc.x);
+  } else if (region.y1 <= loc.y && loc.y <= region.y2 && loc.x >= region.x2) {
+    // L right R
+    return (loc.x - region.x2) * (loc.x - region.x2);
+  } else if (loc.x < region.x1 && loc.y < region.y1) {
+    // L top left R
+    return squaredDistance(loc, {x: region.x1, y: region.y1});
+  } else if (loc.x < region.x1 && loc.y > region.y2) {
+    // L bottom left R
+    return squaredDistance(loc, {x: region.x1, y: region.y2});
+  } else if (loc.x > region.x2 && loc.y < region.y1) {
+    // L top right R
+    return squaredDistance(loc, {x: region.x2, y: region.y1});
+  } else if (loc.x > region.x2 && loc.y > region.y2) {
+    // L bottom right R
+    return squaredDistance(loc, {x: region.x2, y: region.y2});
+  }
+  // else, location is inside region (distance is 0)
+
+  return 0;
 }

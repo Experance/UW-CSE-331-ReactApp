@@ -3,7 +3,9 @@ import bodyParser from 'body-parser';
 import { readFileSync } from 'fs';
 import { parseEdges } from "./campus";
 import { 
-  getUserData, setUserData, getShortestPath, getBuildings
+  getUserData, setUserData, getShortestPath, getBuildings,
+  setFriends,
+  getFriends
 } from './routes';
 
 
@@ -20,4 +22,6 @@ app.get("/api/buildings", getBuildings);
 app.get("/api/getData", getUserData);
 app.post("/api/setData", setUserData);
 app.get("/api/shortestPath", getShortestPath);
+app.get("/api/getFriends", getFriends);
+app.post("/api/setFriends", setFriends);
 app.listen(port, () => console.log(`Server listening on ${port}`));

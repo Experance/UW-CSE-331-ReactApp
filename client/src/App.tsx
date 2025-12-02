@@ -6,6 +6,7 @@ import { ScheduleEditor } from './ScheduleEditor';
 import { MapViewer } from './MapViewer';
 import { isRecord } from './record';
 import { EventStart, jsonifySchedule, parseSchedule, Schedule } from './schedule';
+import { FriendsEditor } from './FriendsEditor';
 
 
 type AppProps = {};  // no props
@@ -16,6 +17,7 @@ type AppState = {
   schedule?: Schedule;
   saved?: boolean;
   show: "log-in" | "edit";         // page displayed
+  friends: Set<string>;
 };
 
 
@@ -24,13 +26,16 @@ export class App extends Component<AppProps, AppState> {
   constructor(props: AppProps) {
     super(props);
 
-    this.state = {show: "log-in"};
+    this.state = {show: "log-in", friends: new Set<string>()};
   }
 
   componentDidMount = (): void => {
     fetch('/api/buildings')
       .then(this.doBuildingsResp)
-      .catch(this.doBuildingsError);;
+      .catch(this.doBuildingsError);
+
+    
+    
   }
 
   render = (): JSX.Element => {
@@ -51,7 +56,7 @@ export class App extends Component<AppProps, AppState> {
           <button onClick={this.doSaveClick}>Save</button>{this.renderSaved()}
           <ScheduleEditor user={this.state.user} buildings={buildings} schedule={this.state.schedule}
             doAddClick={this.doEventAddClick} doRemoveClick={this.doEventRemoveClick}/>
-          {/* TODO: Insert FriendEditor component here */}
+          <FriendsEditor user={this.state.user} initialFriends={this.state.friends} doFriendsChange={this.doFriendsChange} ></FriendsEditor>
         </div>
         <MapViewer user={this.state.user} buildings={this.state.buildings} schedule={this.state.schedule}/>
       </div>;
@@ -108,12 +113,93 @@ export class App extends Component<AppProps, AppState> {
   }
 
   // TODO: Edit or add the fetch request for data to get friends information
+  doFriendsChange = (friends: Set<string> | undefined, user: string): void => {
+    if (friends !== undefined) {
+      this.setState({friends: friends});
+    }
+
+    fetch("/api/setFriends", {method: 'POST', body: JSON.stringify({user: user, friends: Array.from(friends || [])}),
+      headers: {'Content-Type': 'application/json'}})
+    .then(this.doSetFriendsResp)
+    .catch(this.doSetFriendsError);
+
+  }
+
+
+
+  doGetFriendsResp = (res: Response): void => {
+    if (res.status !== 200) {
+      res.text()
+         .then((msg: string) => this.doGetFriendsError(`bad status code ${res.status}: ${msg}`))
+         .catch(() => this.doGetFriendsError("Failed to parse error response message"));
+    } else {
+      res.json()
+        .then(this.doGetFriendsJson)
+        .catch(() => this.doGetFriendsError("Failed to parse response data as JSON"))
+    }
+  }
+
+  doGetFriendsJson = (data: unknown): void => {
+    if (!isRecord(data) || !Array.isArray(data.friends)) {
+      this.doGetFriendsError("response is not in expected form");
+      return;
+    }
+
+    if (data.friends === undefined) {
+      this.setState({friends: new Set<string>()}); // converst from array to set
+
+    } else {
+      this.setState({friends: new Set<string>(data.friends)}); // converst from array to set
+
+    }
+  }
+
+  doGetFriendsError = (msg: string): void => {
+    console.error("error while fetching '/api/getFriends', ", msg);
+  }
+
+
+  doSetFriendsResp = (res: Response): void => {
+    if (res.status !== 200) {
+      res.text()
+         .then((msg: string) => this.doSetFriendsError(`bad status code ${res.status}: ${msg}`))
+         .catch(() => this.doSetFriendsError("Failed to parse error response message"));
+    } else {
+      res.json()
+        .then(this.doSetFriendsJson)
+        .catch(() => this.doSetFriendsError("Failed to parse response data as JSON"))
+    }
+  }
+
+  doSetFriendsJson = (data: unknown): void => {
+    if (!isRecord(data) || typeof data.saved !== "boolean") {
+      this.doSetFriendsError("response is not in expected form");
+      return;
+    }
+  }
+
+  doSetFriendsError = (msg: string): void => {
+    console.error("error while fetching '/api/getFriends', ", msg);
+  }
+
+
+
+
   doGetDataChange = (evt: ChangeEvent<HTMLSelectElement>): void => {
+    if (evt.target.value)
+      this.setState({user: evt.target.value, show: "edit", friends: new Set<string>()});
+    
+    fetch(`/api/getFriends?user=${encodeURIComponent(evt.target.value)}`)
+      .then(this.doGetFriendsResp)
+      .catch(this.doGetFriendsError);
+    
     fetch('/api/getData?user=' + encodeURIComponent(evt.target.value))
       .then(this.doGetDataResp)
       .catch(this.doGetDataError);
-    if (evt.target.value)
-      this.setState({user: evt.target.value, show: "edit"});
+
+    
+
+    
   }
 
   doGetDataResp = (res: Response): void => {

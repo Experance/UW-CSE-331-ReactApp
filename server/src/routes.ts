@@ -5,7 +5,7 @@ import { findPath } from './pathfinder';
 import { indexAtHour, jsonifySchedule, parseHour, parseSchedule, Schedule } from "./schedule";
 import { Nearby } from "./nearby";
 import { Friends } from "./friends";
-import { buildTree } from "./location_tree";
+import { buildTree, findClosestInTree } from "./location_tree";
 
 // TODO: ADD or EDIT data structures, route handler functions and
 //       endpoints defined in index.ts as needed to enable server
@@ -20,12 +20,37 @@ type SafeResponse = Response;  // only writing, so no need to check
 
 // Map from user names to their schedules. Defaults to an empty schedule.
 const allSchedules: Map<string, Schedule> = new Map<string, Schedule>();
-
+const allFriends: Map<string, Friends> = new Map<string, Friends>();
 
 /** Called from the tests to clear out any data stored during the current test. */
 export const clearDataForTesting = (): void => {
   allSchedules.clear();
 }
+
+/** Returns the friends list of the given user. */
+export const getFriends = (req: SafeRequest, res: SafeResponse): void => {
+  const user = first(req.query.user);
+  if (user === undefined) {
+    res.status(400).send('required argument "user" was missing');
+    return;
+  }
+
+  const friends = typeof allFriends.get(user) === "undefined" ? [] : allFriends.get(user);
+  res.send({friends: friends});
+};
+
+/** Sets the friends list for the given user. */
+export const setFriends = (req: SafeRequest, res: SafeResponse): void => {
+  if (typeof req.body.user !== 'string' || !Array.isArray(req.body.friends)) {
+    res.status(400).send('missing or invalid "user" or "friends" in POST body');
+    return;
+  }
+
+  allFriends.set(req.body.user, req.body.friends);
+  res.send({saved: true});
+};
+
+
 
 /** Returns a list of friends and a schedule of the user. */
 export const getUserData = (req: SafeRequest, res: SafeResponse): void => {
@@ -108,7 +133,7 @@ export const getShortestPath = (req: SafeRequest, res: SafeResponse): void => {
 
   // TODO: initialize with actual list of friends for this user
   //       (feel free to change the type of this variable)
-  const friends: Friends | undefined = [];
+  const friends: Friends | undefined = allFriends.get(user);
 
   // For any friends that are also walking at this time, record the closest
   // point on _this user's path_ to any point on their walk in the nearby list.
@@ -119,6 +144,9 @@ export const getShortestPath = (req: SafeRequest, res: SafeResponse): void => {
     // Iterate through all friends had by this user
     for (const friend of friends) {
       // TODO: make sure 'friend' is friends with 'user' also 
+      if (!allFriends.get(friend)?.includes(user)) {
+        continue;
+      }
 
       // Get the friend's schedule. (Can skip them if they don't have one.)
       const fSched = allSchedules.get(friend);
@@ -144,8 +172,10 @@ export const getShortestPath = (req: SafeRequest, res: SafeResponse): void => {
       //  - Then add to nearby with that closest location, distance, 
       //    and the current friend 
 
-      // Remove, just here to avoid "declared but never read" errors
-      console.log(userLocsTree, friendLocs);
+      if (friendLocs.length !== 0) {
+        const [loc, dist] = findClosestInTree(userLocsTree, friendLocs);
+        nearby.push({friend: friend , dist: dist , loc: loc });
+      }
     }
   }
 

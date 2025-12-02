@@ -3,7 +3,9 @@ import * as httpMocks from 'node-mocks-http';
 import { BUILDINGS, parseEdges } from './campus';
 import {
     clearDataForTesting, getBuildings, getUserData, getShortestPath,
-    setUserData
+    setUserData,
+    setFriends,
+    getFriends
   } from './routes';
 import { readFileSync } from 'fs';
 
@@ -102,7 +104,7 @@ describe('routes', function() {
     assert.deepStrictEqual(res3._getData(), 'user has no saved schedule');
 
     const req4 = httpMocks.createRequest(
-        {method: 'POST', url: '/api/schedule',
+        {method: 'POST', url: '/api/setData',
          body: {user: "Kevin", schedule: [
             {hour: "9:30", location: "MLR", desc: "GREEK 101"},
             {hour: "10:30", location: "CS2", desc: "CSE 989"},
@@ -138,6 +140,141 @@ describe('routes', function() {
     assert.deepStrictEqual(res7._getData().nearby, []);
 
     // TODO: improve this test to include "nearby" results in Task 5
+    const req8 = httpMocks.createRequest(
+        {method: 'POST', url: '/api/setData',
+         body: {user: "James", schedule: [
+            {hour: "9:30", location: "MLR", desc: "GREEK 101"},
+            {hour: "10:30", location: "CS2", desc: "CSE 989"},
+            {hour: "11:30", location: "HUB", desc: "nom nom"},
+          ]}});
+    const res8 = httpMocks.createResponse();
+    // const req9 = httpMocks.createRequest(
+    //     {method: 'POST', url: '/api/schedule',
+    //      body: {user: "Kevin", schedule: [
+    //         {hour: "9:30", location: "MLR", desc: "GREEK 101"},
+    //         {hour: "10:30", location: "CS2", desc: "CSE 989"},
+    //         {hour: "11:30", location: "HUB", desc: "nom nom"},
+    //       ]}});
+    // const res9 = httpMocks.createResponse();
+    setUserData(req8, res8);
+    assert.deepStrictEqual(res8._getStatusCode(), 200);
+    assert.deepStrictEqual(res8._getData(), {saved: true});
+    const reqFriends9 = httpMocks.createRequest(
+        {method: 'POST', url: '/api/setFriends',
+         body: {user: "James", friends: [
+            "Kevin"
+          ]}});
+    const resFriends9 = httpMocks.createResponse();
+    const reqFriends10 = httpMocks.createRequest(
+        {method: 'POST', url: '/api/setFriends',
+         body: {user: "Kevin", friends: [
+            "James"
+          ]}});
+    const resFriends10 = httpMocks.createResponse();
+    setFriends(reqFriends10, resFriends10);
+    setFriends(reqFriends9, resFriends9);
+
+    const req10 = httpMocks.createRequest(
+        {method: 'GET', url: '/api/shortestPath', query: {user: "Kevin", hour: "10:30"}});
+    const res10 = httpMocks.createResponse();
+    assert.deepStrictEqual(resFriends9._getStatusCode(), 200);
+    assert.deepStrictEqual(resFriends9._getData(), {saved: true});
+    assert.deepStrictEqual(resFriends10._getStatusCode(), 200);
+    assert.deepStrictEqual(resFriends10._getData(), {saved: true});
+    getShortestPath(req10, res10);
+    assert.deepStrictEqual(res10._getStatusCode(), 200);
+    assert.deepStrictEqual(res10._getData().found, true);
+    assert.deepStrictEqual(res10._getData().path.length > 0, true);
+    const req11 = httpMocks.createRequest(
+        {method: 'GET', url: '/api/getFriends', query: {user: "Kevin"}});
+    const res11 = httpMocks.createResponse();
+    getFriends(req11, res11);
+    assert.deepStrictEqual(res11._getStatusCode(), 200);
+    assert.deepStrictEqual(res11._getData(), {friends: ["James"]});
+    
+    assert.deepStrictEqual(res10._getData().nearby[0].friend, "James");
   });
+
+  it("setFriends", function () {
+    const reqFriends9 = httpMocks.createRequest(
+        {method: 'POST', url: '/api/setFriends',
+         body: {user: "James", friends: [
+            "Kevin"
+          ]}});
+    const resFriends9 = httpMocks.createResponse();
+    const reqFriends10 = httpMocks.createRequest(
+        {method: 'POST', url: '/api/setFriends',
+         body: {user: "Kevin", friends: [
+            "James"
+          ]}});
+    const resFriends10 = httpMocks.createResponse();
+    setFriends(reqFriends10, resFriends10);
+    setFriends(reqFriends9, resFriends9);
+
+
+    assert.deepStrictEqual(resFriends9._getStatusCode(), 200);
+    assert.deepStrictEqual(resFriends9._getData(), {saved: true});
+    assert.deepStrictEqual(resFriends10._getStatusCode(), 200);
+    assert.deepStrictEqual(resFriends10._getData(), {saved: true});
+
+
+    const req1 = httpMocks.createRequest(
+        {method: 'POST', url: '/api/setFriends',
+         body: {user: "Kevin", friends:"test"}});
+    const res1 = httpMocks.createResponse();
+    getFriends(req1, res1);
+    assert.deepStrictEqual(res1._getStatusCode(), 400);
+
+    const req2 = httpMocks.createRequest(
+        {method: 'POST', url: '/api/setFriends',
+         body: {user: 1, friends:[]}});
+    const res2 = httpMocks.createResponse();
+    getFriends(req2, res2);
+    assert.deepStrictEqual(res2._getStatusCode(), 400);
+  });
+
+  it("getFriends", function () {
+    const reqFriends9 = httpMocks.createRequest(
+        {method: 'POST', url: '/api/setFriends',
+         body: {user: "James", friends: [
+            "Kevin", "Tony"
+          ]}});
+    const resFriends9 = httpMocks.createResponse();
+    const reqFriends10 = httpMocks.createRequest(
+        {method: 'POST', url: '/api/setFriends',
+         body: {user: "Kevin", friends: [
+            "James", "Andrew"
+          ]}});
+    const resFriends10 = httpMocks.createResponse();
+    setFriends(reqFriends10, resFriends10);
+    setFriends(reqFriends9, resFriends9);
+
+    assert.deepStrictEqual(resFriends9._getStatusCode(), 200);
+    assert.deepStrictEqual(resFriends9._getData(), {saved: true});
+    assert.deepStrictEqual(resFriends10._getStatusCode(), 200);
+    assert.deepStrictEqual(resFriends10._getData(), {saved: true});
+
+
+    // the getting part
+    const req11 = httpMocks.createRequest(
+        {method: 'GET', url: '/api/getFriends', query: {user: "Kevin"}});
+    const res11 = httpMocks.createResponse();
+    getFriends(req11, res11);
+    assert.deepStrictEqual(res11._getStatusCode(), 200);
+    assert.deepStrictEqual(res11._getData(), {friends: ["James", "Andrew"]});
+  
+    const req1 = httpMocks.createRequest(
+        {method: 'GET', url: '/api/getFriends', query: {}});
+    const res1 = httpMocks.createResponse();
+    getFriends(req1, res1);
+    assert.deepStrictEqual(res1._getStatusCode(), 400);
+
+    const req2 = httpMocks.createRequest(
+        {method: 'GET', url: '/api/getFriends', query: {user: "Andrew"}});
+    const res2 = httpMocks.createResponse();
+    getFriends(req2, res2);
+    assert.deepStrictEqual(res2._getStatusCode(), 200);
+    assert.deepStrictEqual(res2._getData(), {friends: []});
+ });
 
 });

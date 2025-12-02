@@ -3,6 +3,7 @@ import campusMap from './img/campus_map.jpg';
 import { Hour, indexAtHour, parseHour, Schedule } from './schedule';
 import { Building, Edge, getBuildingByShortName, parseEdges } from './buildings';
 import { isRecord } from './record';
+import { Nearby, parseNearby } from './nearby';
 
 
 // Radius of the circles drawn for each start/end and friends.
@@ -18,6 +19,7 @@ type MapProps = {
 type MapState = {
   hour?: Hour;
   path?: Array<Edge>;
+  nearby?: Array<Nearby>
 };
 
 
@@ -126,7 +128,13 @@ export class MapViewer extends Component<MapProps, MapState> {
       ];
 
     // TODO: add circles for each nearby friend in Task 6
-
+    for (const near of this.state.nearby || []) {
+      if (elems.length > 8) {
+        break;
+      }
+      elems.push(<circle cx={near.loc.x} cy={near.loc.y} fill={FRIEND_COLORS[elems.length - 2]} r={RADIUS-15}
+        stroke={'pink'} strokeWidth={10} key={near.friend}/>)
+    }
     return elems;
   };
 
@@ -154,7 +162,13 @@ export class MapViewer extends Component<MapProps, MapState> {
     items.push(makeLegendItem('blue', `End at ${end.shortName}`, 'end'));
 
     // TODO: add a legend item for each nearby friend in Task 6
-
+    for (const near of this.state.nearby || []) {
+      if (items.length > 8) {
+        break;
+      }
+      items.push(makeLegendItem(FRIEND_COLORS[items.length - 2], `${near.friend}'s location`, near.friend));
+      
+    }
     return items;
   };
 
@@ -182,16 +196,24 @@ export class MapViewer extends Component<MapProps, MapState> {
   }
 
   doShortestPathJson = (data: unknown): void => {
-    if (!isRecord(data) || typeof data.found !== "boolean") {
+    if (!isRecord(data) || typeof data.found !== "boolean" || !Array.isArray(data.nearby)) {
       this.doShortestPathError("response is not in expected form");
       return;
     }
-
-    if (data.found)
+    
+    if (data.found) {
       // TODO: parse & record the nearby points in the state in Task 6
+      const nearbyPeeps: Array<Nearby> = [];
+
+      for (const near of data.nearby) {
+        nearbyPeeps.push(parseNearby(near));
+      }
+    
       this.setState({
-        path: parseEdges(data.path)
+        path: parseEdges(data.path),
+        nearby: nearbyPeeps
       });
+    }
   }
 
   doShortestPathError = (msg: string): void => {
@@ -216,7 +238,6 @@ const makeLegendItem = (color: string, desc: string, key: string): JSX.Element =
 
 
 /** List of colors to use for nearby friends. */
-// TODO: uncomment this in Task 6
-//const FRIEND_COLORS: Array<string> = [
-//    "#F0BC68", "#C4D7D1", "#F5D1C3", "#FFB6A3", "#B8C6D9", "#8596A6",
-//  ];
+ const FRIEND_COLORS: Array<string> = [
+   "#F0BC68", "#C4D7D1", "#F5D1C3", "#FFB6A3", "#B8C6D9", "#8596A6",
+ ];
